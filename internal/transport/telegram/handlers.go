@@ -21,12 +21,13 @@ var _ Handlers = (*BotHandlers)(nil)
 
 // TODO: add recovering from panics somewhere
 type BotHandlers struct {
-	onboardUC OnboardingUsecase
-	catalogUC CatalogUsecase
-	subsUC    SubscriptionUsecase
-	learnUC   LearningUsecase
-	reviewUC  ReviewUsecase
-	logger    *zerolog.Logger
+	onboardUC          OnboardingUsecase
+	catalogUC          CatalogUsecase
+	subsUC             SubscriptionUsecase
+	learnUC            LearningUsecase
+	reviewUC           ReviewUsecase
+	activeDictionaryUC DictionaryUsecase
+	logger             *zerolog.Logger
 }
 
 func NewHandler(
@@ -35,6 +36,7 @@ func NewHandler(
 	subsUC SubscriptionUsecase,
 	learnUC LearningUsecase,
 	reviewUC ReviewUsecase,
+	activeDictionaryUC DictionaryUsecase,
 	parentLogger *zerolog.Logger,
 ) *BotHandlers {
 	if parentLogger == nil {
@@ -53,6 +55,9 @@ func NewHandler(
 	if learnUC == nil {
 		panic("LearningUsecase cannot be nil")
 	}
+	if activeDictionaryUC == nil {
+		panic("ActiveDictionaryPort cannot be nil")
+	}
 	if reviewUC == nil {
 		panic("ReviewUsecase cannot be nil")
 	}
@@ -60,12 +65,13 @@ func NewHandler(
 	logger := parentLogger.With().Str("component", "telegram_handler").Logger()
 
 	return &BotHandlers{
-		onboardUC: onboardUC,
-		catalogUC: catalogUC,
-		subsUC:    subsUC,
-		learnUC:   learnUC,
-		reviewUC:  reviewUC,
-		logger:    &logger,
+		onboardUC:          onboardUC,
+		catalogUC:          catalogUC,
+		subsUC:             subsUC,
+		learnUC:            learnUC,
+		reviewUC:           reviewUC,
+		activeDictionaryUC: activeDictionaryUC,
+		logger:             &logger,
 	}
 }
 
@@ -686,7 +692,7 @@ func (h *BotHandlers) LearningAction(c tele.Context) error {
 	case ui.LearnReviewText:
 		// TODO: fix getting dictionary_id from active dictionary and then
 		// setting it again in h.reviewUC.PrepareByDictionaryID
-		dictionaryID, err := h.learnUC.ActiveDictionaryID(ctx, userID)
+		dictionaryID, err := h.activeDictionaryUC.ActiveDictionaryID(ctx, userID)
 		if err != nil {
 			ctxLogger.Error().Err(err).Msgf("%s failed", op)
 
@@ -740,7 +746,7 @@ func (h *BotHandlers) handleLearningDecision(
 ) error {
 	word, err := decisionFn(ctx, userID)
 	if err != nil {
-		dictionaryID, errActDict := h.learnUC.ActiveDictionaryID(ctx, userID)
+		dictionaryID, errActDict := h.activeDictionaryUC.ActiveDictionaryID(ctx, userID)
 		if errActDict != nil {
 			ctxLogger.Error().Err(errActDict).Msgf("%s failed", op)
 
@@ -913,7 +919,7 @@ func (h *BotHandlers) ReviewForce(c tele.Context) error {
 
 	ctxLogger.Debug().Msgf("handling %s", op)
 
-	dictionaryID, err := h.reviewUC.ActiveDictionaryID(ctx, userID)
+	dictionaryID, err := h.activeDictionaryUC.ActiveDictionaryID(ctx, userID)
 	if err != nil {
 		ctxLogger.Error().Err(err).Msgf("%s failed", op)
 
