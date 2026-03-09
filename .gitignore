@@ -6,3 +6,5 @@ AGENT.md
 .gocache/
 
 bin/
+tasks.txt
+.golangci.yaml

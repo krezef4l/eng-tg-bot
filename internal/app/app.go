@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/krezefal/eng-tg-bot/internal/usecase/dictionary"
 	"github.com/rs/zerolog"
 	tele "gopkg.in/telebot.v4"
 
@@ -48,6 +49,7 @@ func New(ctx context.Context, logger *zerolog.Logger) (*App, error) {
 	catalogUC := catalog.NewUsecase(dictRepo, subsRepo, logger)
 	subscUC := subscription.NewUsecase(userRepo, dictRepo, subsRepo, logger)
 	learningUC := learning.NewUsecase(userRepo, dictRepo, subsRepo, wordsStateRepo, logger)
+	activeDictionaryUC := dictionary.NewDictionaryUsecase(userRepo)
 	reviewUC := review.NewUsecase(userRepo, dictRepo, subsRepo, wordsStateRepo, logger)
 
 	handlers := telegram.NewHandler(
@@ -56,6 +58,7 @@ func New(ctx context.Context, logger *zerolog.Logger) (*App, error) {
 		subscUC,
 		learningUC,
 		reviewUC,
+		activeDictionaryUC,
 		logger,
 	)
 
